@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useContext } from "react";
+import { useContext, useEffect, useState } from "react";
 import { CreditCard, Heart, Ticket, Trophy, Users, Wallet } from "lucide-react";
 import { formatDate } from "@/lib/formatDate";
 import { AdminContext } from "@/context/AdminContext";
@@ -49,10 +49,50 @@ const AdminDashboard = () => {
     users,
     userLoading: loading,
     usersError,
-    charities = [],
-    charitiesLoading,
-    charitiesError,
   } = useContext(AdminContext);
+  const [totalDonationAmount, setTotalDonationAmount] = useState(0);
+  const [donationTotalLoading, setDonationTotalLoading] = useState(true);
+  const [donationTotalError, setDonationTotalError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadDonationTotal() {
+      try {
+        const response = await fetch("/api/adminApi/donations/summary", {
+          signal: controller.signal,
+        });
+        const result = await response.json();
+
+        if (
+          !response.ok ||
+          !result?.success ||
+          !Number.isFinite(result?.totalAmount)
+        ) {
+          throw new Error(
+            result?.message || "Unable to fetch donation total.",
+          );
+        }
+
+        setTotalDonationAmount(result.totalAmount);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Unable to load donation total:", error);
+          setDonationTotalError(
+            error.message || "Unable to fetch donation total.",
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setDonationTotalLoading(false);
+        }
+      }
+    }
+
+    loadDonationTotal();
+    return () => controller.abort();
+  }, []);
+
   const data = mockData;
   const {
     totalDraws,
@@ -63,10 +103,6 @@ const AdminDashboard = () => {
     pendingWinners,
   } = data;
 
-  const charityRaised = charities.reduce(
-    (total, charity) => total + Number(charity.raised || 0),
-    0,
-  );
   const totalUsers = users.length;
   const activeUsers = users.filter(hasActiveSubscription);
   const activeSubscriptions = activeUsers.length;
@@ -142,16 +178,16 @@ const AdminDashboard = () => {
         />
         <StatCard
           icon={Heart}
-          label="Raised for Charities"
+          label="Total Donation Amount"
           value={
-            charitiesLoading
+            donationTotalLoading
               ? "…"
-              : charitiesError
+              : donationTotalError
                 ? "Unavailable"
-                : money(charityRaised)
+                : money(totalDonationAmount)
           }
-          note={charitiesError || "Combined total across all charities"}
-          noteClassName={charitiesError ? "text-red-600" : ""}
+          note={donationTotalError || "Sum of all donation records"}
+          noteClassName={donationTotalError ? "text-red-600" : ""}
         />
       </div>
 
