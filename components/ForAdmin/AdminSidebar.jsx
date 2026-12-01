@@ -32,7 +32,7 @@ const links = [
     label: "Charities",
     icon: Heart,
   },{
-    href : "/admin/adminDashboard/donations",
+    href : "/admin/adminDashboard/Donations",
     label : "Donations",
     icon : FaDonate
   },
