@@ -135,7 +135,7 @@ const AdminDashboard = () => {
           icon={Heart}
           label="Raised for Charities"
           value={money(charityRaised)}
-          note="From subscriptions"
+          note="From donations"
         />
       </div>
 

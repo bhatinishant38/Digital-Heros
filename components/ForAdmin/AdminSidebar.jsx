@@ -9,10 +9,15 @@ import {
   Trophy,
   ShieldCheck,
   LogOut,
+  
+  
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
+import { FaDonate } from "react-icons/fa";
+FaDonate
+
 
 const links = [
   {
@@ -26,6 +31,10 @@ const links = [
     href: "/admin/adminDashboard/Charities",
     label: "Charities",
     icon: Heart,
+  },{
+    href : "/admin/adminDashboard/donations",
+    label : "Donations",
+    icon : FaDonate
   },
   {
     href: "/admin/adminDashboard/Subscriptions",
