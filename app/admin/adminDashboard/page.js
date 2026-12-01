@@ -11,7 +11,6 @@ const mockData = {
   totalWinners: 27,
   pendingVerifications: 4,
   prizePaid: 452000,
-  charityRaised: 385600,
   nextDraw: { date: "01 Oct 2026", prizePool: 125000 },
   pendingWinners: [
     { id: 1, name: "Rohit Sharma", prize: 25000, draw: "Sep 2026" },
@@ -30,7 +29,7 @@ const hasActiveSubscription = (user) =>
   );
 
 // One number card at the top of the page
-const StatCard = ({ icon: Icon, label, value, note }) => (
+const StatCard = ({ icon: Icon, label, value, note, noteClassName = "" }) => (
   <div className="flex items-center gap-4 rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-[#0B5D3B]">
       <Icon size={20} />
@@ -38,7 +37,7 @@ const StatCard = ({ icon: Icon, label, value, note }) => (
     <div className="min-w-0">
       <p className="text-sm text-gray-500">{label}</p>
       <p className="text-2xl font-bold text-gray-900">{value}</p>
-      <p className="truncate text-xs text-gray-400">{note}</p>
+      <p className={`truncate text-xs text-gray-400 ${noteClassName}`}>{note}</p>
     </div>
   </div>
 );
@@ -46,18 +45,28 @@ const StatCard = ({ icon: Icon, label, value, note }) => (
 // ---- Page ----
 
 const AdminDashboard = () => {
-  const { users, loading, usersError } = useContext(AdminContext);
+  const {
+    users,
+    userLoading: loading,
+    usersError,
+    charities = [],
+    charitiesLoading,
+    charitiesError,
+  } = useContext(AdminContext);
   const data = mockData;
   const {
     totalDraws,
     totalWinners,
     pendingVerifications,
     prizePaid,
-    charityRaised,
     nextDraw,
     pendingWinners,
   } = data;
 
+  const charityRaised = charities.reduce(
+    (total, charity) => total + Number(charity.raised || 0),
+    0,
+  );
   const totalUsers = users.length;
   const activeUsers = users.filter(hasActiveSubscription);
   const activeSubscriptions = activeUsers.length;
@@ -134,8 +143,15 @@ const AdminDashboard = () => {
         <StatCard
           icon={Heart}
           label="Raised for Charities"
-          value={money(charityRaised)}
-          note="From donations"
+          value={
+            charitiesLoading
+              ? "…"
+              : charitiesError
+                ? "Unavailable"
+                : money(charityRaised)
+          }
+          note={charitiesError || "Combined total across all charities"}
+          noteClassName={charitiesError ? "text-red-600" : ""}
         />
       </div>
 
