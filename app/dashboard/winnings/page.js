@@ -1,182 +1,247 @@
-'use client'
-import { useRef, useState } from "react";
+"use client";
+
+import { useEffect, useState } from "react";
 import axios from "axios";
+import { Check, Clock3, Trophy } from "lucide-react";
 import { toast } from "react-toastify";
-import { Trophy, Upload, Check } from "lucide-react";
 
-// ---- Data (later you can fetch this from your backend) ----
+const formatMonth = (month) =>
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 
-const win = {
-  amount: "$25,000",
-  matches: "4-number match",
-  draw: "September Draw",
+const formatDate = (date) =>
+  new Date(date).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+const claimLabels = {
+  not_submitted: "Not submitted",
+  pending: "Awaiting admin review",
+  approved: "Approved",
+  rejected: "Rejected",
+  not_selected: "Not a winning code",
 };
 
-// The 4 steps of verification, in order
-const steps = [
-  { label: "Upload Proof" },
-  { label: "Admin Review" },
-  { label: "Approved" },
-  { label: "Payout" },
-];
+const claimStyles = {
+  not_submitted: "bg-gray-100 text-gray-700",
+  pending: "bg-amber-50 text-amber-700",
+  approved: "bg-emerald-100 text-[#0B5D3B]",
+  rejected: "bg-red-50 text-red-700",
+  not_selected: "bg-gray-100 text-gray-600",
+};
 
-// Small confetti pieces (position in %, color, size, rotation)
-const confetti = [
-  { top: "12%", left: "6%", color: "bg-emerald-400", size: "h-3 w-1.5", rotate: "rotate-45" },
-  { top: "30%", left: "14%", color: "bg-emerald-600", size: "h-2 w-2", rotate: "rotate-12" },
-  { top: "60%", left: "8%", color: "bg-emerald-300", size: "h-3 w-1.5", rotate: "-rotate-45" },
-  { top: "18%", left: "26%", color: "bg-emerald-500", size: "h-2 w-2", rotate: "rotate-45" },
-  { top: "72%", left: "22%", color: "bg-emerald-400", size: "h-1.5 w-3", rotate: "rotate-12" },
-  { top: "10%", left: "42%", color: "bg-emerald-300", size: "h-3 w-1.5", rotate: "-rotate-12" },
-  { top: "80%", left: "45%", color: "bg-emerald-500", size: "h-2 w-2", rotate: "rotate-45" },
-  { top: "14%", left: "62%", color: "bg-emerald-600", size: "h-1.5 w-3", rotate: "rotate-45" },
-  { top: "70%", left: "66%", color: "bg-emerald-300", size: "h-3 w-1.5", rotate: "-rotate-45" },
-  { top: "25%", left: "78%", color: "bg-emerald-400", size: "h-2 w-2", rotate: "rotate-12" },
-  { top: "55%", left: "86%", color: "bg-emerald-500", size: "h-3 w-1.5", rotate: "rotate-45" },
-  { top: "12%", left: "92%", color: "bg-emerald-300", size: "h-1.5 w-3", rotate: "-rotate-12" },
-  { top: "82%", left: "93%", color: "bg-emerald-600", size: "h-2 w-2", rotate: "rotate-45" },
-];
+export default function WinningsPage() {
+  const [entries, setEntries] = useState([]);
+  const [codes, setCodes] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [submittingId, setSubmittingId] = useState("");
 
-// ---- Page ----
+  useEffect(() => {
+    let active = true;
 
-const Winnings = ({ token, backendUrl }) => {
-  // 0 = Upload Proof, 1 = Admin Review, 2 = Approved, 3 = Payout
-  // (later, load the real step from your backend)
-  const [currentStep, setCurrentStep] = useState(0);
-  const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef(null);
-
-  const handleFileChosen = async (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    // Basic checks before we upload
-    const allowedTypes = ["image/png", "image/jpeg", "application/pdf"];
-    if (!allowedTypes.includes(file.type)) {
-      toast.error("Please upload a PNG, JPG or PDF file.");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("File is too large. The limit is 5 MB.");
-      return;
-    }
-
-    const formData = new FormData();
-    formData.append("proof", file);
-
-    setUploading(true);
-    try {
-      const { data } = await axios.post(backendUrl + "/api/user/winnings/proof", formData, {
-        headers: { Authorization: `Bearer ${token}` },
+    axios
+      .get("/api/draws/my-entries")
+      .then(({ data }) => {
+        if (!data.success || !Array.isArray(data.entries)) {
+          throw new Error(data.message || "Unable to load your entries.");
+        }
+        if (active) setEntries(data.entries);
+      })
+      .catch((error) => {
+        if (active) {
+          setLoadError(
+            error.response?.data?.message ||
+              error.message ||
+              "Unable to load your entries.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
 
-      if (data.success) {
-        toast.success("Proof uploaded. An admin will review it soon.");
-        setCurrentStep(1);
-      } else {
-        toast.error(data.message);
-      }
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Something went wrong");
-    } finally {
-      setUploading(false);
-      event.target.value = ""; // lets the user pick the same file again if needed
-    }
-  };
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  // Text under each step label
-  const getStepHint = (index) => {
-    if (index < currentStep) return "Done";
-    if (index === currentStep) return index === 0 ? "Your action" : "Pending";
-    if (index === currentStep + 1) return "Next";
-    return "Upcoming";
+  const submitCode = async (entry) => {
+    const code = codes[entry.id] || "";
+    setSubmittingId(entry.id);
+    try {
+      const { data } = await axios.post("/api/draws/claims", {
+        drawId: entry.drawId,
+        code,
+      });
+      if (!data.success) {
+        throw new Error(data.message || "Unable to submit your code.");
+      }
+
+      toast[data.claimStatus === "pending" ? "success" : "info"](data.message);
+      setEntries((currentEntries) =>
+        currentEntries.map((current) =>
+          current.id === entry.id
+            ? { ...current, claimStatus: data.claimStatus, claimSubmittedAt: new Date() }
+            : current,
+        ),
+      );
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to submit your code.",
+      );
+    } finally {
+      setSubmittingId("");
+    }
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <h1 className="mb-4 text-xl font-bold text-[#0B5D3B]">Winner Verification</h1>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Winner Requests</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          Check your entries and submit your code after a draw closes.
+        </p>
+      </div>
 
-      {/* Congratulations card */}
-      <div className="relative overflow-hidden rounded-xl border border-emerald-100 bg-emerald-50 px-6 py-10 text-center">
-        {confetti.map((piece, i) => (
-          <span
-            key={i}
-            className={`absolute rounded-sm ${piece.color} ${piece.size} ${piece.rotate}`}
-            style={{ top: piece.top, left: piece.left }}
-          />
-        ))}
-
-        <div className="relative">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#0B5D3B] text-white">
-            <Trophy size={24} />
-          </div>
-
-          <h2 className="text-2xl font-bold text-gray-900">Congratulations!</h2>
-          <p className="mt-2 text-lg font-semibold text-gray-800">You've won {win.amount}</p>
-          <p className="text-sm text-gray-500">
-            {win.matches} · {win.draw}
+      {loading ? (
+        <p className="rounded-xl border border-gray-100 bg-white p-6 text-center text-sm text-gray-500">
+          Loading your entries...
+        </p>
+      ) : loadError ? (
+        <p className="rounded-xl border border-red-100 bg-white p-6 text-sm text-red-600" role="alert">
+          {loadError}
+        </p>
+      ) : entries.length === 0 ? (
+        <div className="rounded-xl border border-gray-100 bg-white p-8 text-center shadow-sm">
+          <Trophy className="mx-auto text-gray-300" size={32} />
+          <p className="mt-3 font-medium text-gray-800">You haven&apos;t joined a draw yet.</p>
+          <p className="mt-1 text-sm text-gray-500">
+            Join an open monthly draw to receive your entry code.
           </p>
-
-          {/* Hidden file input, opened by the button */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".png,.jpg,.jpeg,.pdf"
-            onChange={handleFileChosen}
-            className="hidden"
-          />
-
-          <button
-            onClick={() => fileInputRef.current.click()}
-            disabled={currentStep !== 0 || uploading}
-            className="mx-auto mt-6 flex items-center gap-2 rounded-lg bg-[#0B5D3B] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#094d31] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Upload size={16} />
-            {uploading ? "Uploading..." : currentStep === 0 ? "Upload Score Proof" : "Proof submitted"}
-          </button>
         </div>
-      </div>
+      ) : (
+        <div className="space-y-4">
+          {entries.map((entry) => {
+            const awaitingSubmission = entry.claimStatus === "not_submitted";
+            const canSubmit = awaitingSubmission && entry.draw?.status === "closed";
 
-      {/* Progress steps */}
-      <div className="mt-8 flex items-start">
-        {steps.map((step, index) => {
-          const isDone = index < currentStep;
-          const isCurrent = index === currentStep;
-
-          return (
-            <div key={step.label} className="relative flex flex-1 flex-col items-center text-center">
-              {/* Line connecting this step to the next one */}
-              {index < steps.length - 1 && (
-                <div
-                  className={`absolute left-1/2 top-4 h-0.5 w-full ${
-                    isDone ? "bg-[#0B5D3B]" : "bg-gray-200"
-                  }`}
-                />
-              )}
-
-              {/* Circle */}
-              <div
-                className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-semibold ${
-                  isDone
-                    ? "border-[#0B5D3B] bg-[#0B5D3B] text-white"
-                    : isCurrent
-                    ? "border-[#0B5D3B] bg-[#0B5D3B] text-white"
-                    : "border-gray-300 bg-white text-gray-400"
-                }`}
+            return (
+              <article
+                key={entry.id}
+                className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm"
               >
-                {isDone ? <Check size={16} /> : index + 1}
-              </div>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-semibold text-gray-900">
+                      {entry.draw
+                        ? `${formatMonth(entry.draw.month)} Charity Draw`
+                        : "Monthly Charity Draw"}
+                    </h2>
+                    {entry.draw?.drawDate && (
+                      <p className="mt-1 text-sm text-gray-500">
+                        Draw date: {formatDate(entry.draw.drawDate)}
+                      </p>
+                    )}
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                      claimStyles[entry.claimStatus] || claimStyles.not_submitted
+                    }`}
+                  >
+                    {claimLabels[entry.claimStatus] || "Unknown status"}
+                  </span>
+                </div>
 
-              <p className={`mt-2 text-sm font-medium ${isDone || isCurrent ? "text-gray-900" : "text-gray-500"}`}>
-                {step.label}
-              </p>
-              <p className="text-xs text-gray-400">{getStepHint(index)}</p>
-            </div>
-          );
-        })}
-      </div>
+                <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <p className="text-xs text-gray-500">Your 4-digit entry code</p>
+                    <p className="font-mono text-2xl font-bold tracking-[0.3em] text-[#0B5D3B]">
+                      {entry.code}
+                    </p>
+                  </div>
+                  <p className="text-sm font-semibold text-gray-800">
+                    Prize pool: ₹
+                    {Number(entry.draw?.prizePool || 0).toLocaleString("en-IN")}
+                  </p>
+                </div>
+
+                {awaitingSubmission ? (
+                  <div className="mt-5 flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-end">
+                    <label className="flex-1 text-sm font-medium text-gray-700">
+                      Enter your 4-digit code to request verification
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={4}
+                        pattern="[0-9]{4}"
+                        value={codes[entry.id] || ""}
+                        onChange={(event) =>
+                          setCodes((current) => ({
+                            ...current,
+                            [entry.id]: event.target.value.replace(/\D/g, "").slice(0, 4),
+                          }))
+                        }
+                        placeholder="0000"
+                        className="mt-1 block w-full rounded-lg border border-gray-200 px-3 py-2 font-mono tracking-widest outline-none focus:border-emerald-700 sm:max-w-xs"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => submitCode(entry)}
+                      disabled={
+                        !canSubmit ||
+                        submittingId === entry.id ||
+                        (codes[entry.id] || "").length !== 4
+                      }
+                      className="rounded-lg bg-[#0B5D3B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#094d31] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {submittingId === entry.id
+                        ? "Submitting..."
+                        : canSubmit
+                          ? "Request verification"
+                          : "Waiting for draw result"}
+                    </button>
+                    {!canSubmit && (
+                      <p className="text-xs text-gray-500 sm:basis-full">
+                        You can request verification after the draw is closed and its result is set.
+                      </p>
+                    )}
+                  </div>
+                ) : entry.claimStatus === "pending" ? (
+                  <p className="mt-4 flex items-center gap-2 border-t border-gray-100 pt-4 text-sm text-amber-700">
+                    <Clock3 size={16} /> Your matching code is waiting for admin review.
+                  </p>
+                ) : entry.claimStatus === "approved" ? (
+                  <p className="mt-4 flex items-center gap-2 border-t border-gray-100 pt-4 text-sm text-emerald-800">
+                    <Check size={16} /> Your request has been approved.
+                  </p>
+                ) : entry.claimStatus === "not_submitted" ? (
+                  <p className="mt-4 border-t border-gray-100 pt-4 text-sm text-gray-500">
+                    The draw is still open. You can check your code after results are announced.
+                  </p>
+                ) : entry.claimStatus === "not_selected" ? (
+                  <p className="mt-4 border-t border-gray-100 pt-4 text-sm text-gray-500">
+                    This entry did not match the winning code.
+                  </p>
+                ) : (
+                  <p className="mt-4 border-t border-gray-100 pt-4 text-sm text-red-700">
+                    Your request was rejected by the admin.
+                  </p>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
-};
-
-export default Winnings;
+}

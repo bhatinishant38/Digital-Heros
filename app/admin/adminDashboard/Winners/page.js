@@ -1,17 +1,97 @@
-import { Trophy } from "lucide-react";
+"use client";
 
-const demoWinners = [
-  { id: "winner-001", name: "Rohit Sharma", email: "rohit@example.com", draw: "October Charity Draw", prize: 25000, status: "Verified" },
-  { id: "winner-002", name: "Neha Singh", email: "neha@example.com", draw: "October Charity Draw", prize: 12000, status: "Pending review" },
-  { id: "winner-003", name: "Aman Verma", email: "aman@example.com", draw: "September Charity Draw", prize: 18000, status: "Paid" },
-];
+import { useEffect, useState } from "react";
+import axios from "axios";
+import { Check, Trophy, X } from "lucide-react";
+import { toast } from "react-toastify";
+
+const formatMonth = (month) =>
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+const formatDate = (date) =>
+  new Date(date).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+const fetchRequests = async () => {
+  const { data } = await axios.get("/api/adminApi/draws/entries");
+  if (!data.success || !Array.isArray(data.entries)) {
+    throw new Error(data.message || "Unable to fetch draw requests.");
+  }
+  return data.entries;
+};
 
 export default function WinnersPage() {
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reviewingId, setReviewingId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    fetchRequests()
+      .then((data) => {
+        if (active) setRequests(data);
+      })
+      .catch((error) => {
+        if (active) {
+          setLoadError(
+            error.response?.data?.message ||
+              error.message ||
+              "Unable to fetch draw requests.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const reviewRequest = async (request, claimStatus) => {
+    setReviewingId(request.id);
+    try {
+      await axios.patch(`/api/adminApi/draws/entries/${request.id}`, {
+        claimStatus,
+      });
+      setRequests((current) =>
+        current.map((item) =>
+          item.id === request.id ? { ...item, claimStatus } : item,
+        ),
+      );
+      toast.success(
+        claimStatus === "approved"
+          ? "Winner request approved."
+          : "Winner request rejected.",
+      );
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to update this request.",
+      );
+    } finally {
+      setReviewingId("");
+    }
+  };
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Winners</h1>
-        <p className="mt-1 text-sm text-gray-500">Sample winner records and verification status.</p>
+        <h1 className="text-2xl font-bold text-gray-900">Winner Requests</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          Review claims submitted with a matching monthly draw code.
+        </p>
       </div>
 
       <section className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
@@ -20,39 +100,108 @@ export default function WinnersPage() {
             <Trophy size={19} />
           </div>
           <div>
-            <h2 className="font-semibold text-gray-900">Prize Winners</h2>
-            <p className="text-xs text-gray-500">Temporary demo data</p>
+            <h2 className="font-semibold text-gray-900">Draw submissions</h2>
+            <p className="text-xs text-gray-500">
+              Approve or reject pending matching codes.
+            </p>
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-gray-500">
-              <tr>
-                <th className="px-5 py-3 font-medium">Winner</th>
-                <th className="px-5 py-3 font-medium">Draw</th>
-                <th className="px-5 py-3 font-medium">Prize</th>
-                <th className="px-5 py-3 font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {demoWinners.map((winner) => (
-                <tr key={winner.id} className="border-t border-gray-100">
-                  <td className="px-5 py-4">
-                    <p className="font-medium text-gray-900">{winner.name}</p>
-                    <p className="text-xs text-gray-500">{winner.email}</p>
-                  </td>
-                  <td className="px-5 py-4 text-gray-600">{winner.draw}</td>
-                  <td className="px-5 py-4 font-medium text-gray-900">₹{winner.prize.toLocaleString("en-IN")}</td>
-                  <td className="px-5 py-4">
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${winner.status === "Paid" ? "bg-emerald-100 text-[#0B5D3B]" : "bg-amber-50 text-amber-700"}`}>
-                      {winner.status}
-                    </span>
-                  </td>
+
+        {loading ? (
+          <p className="p-6 text-center text-sm text-gray-500">Loading requests...</p>
+        ) : loadError ? (
+          <p className="p-6 text-sm text-red-600" role="alert">{loadError}</p>
+        ) : requests.length === 0 ? (
+          <p className="p-6 text-center text-sm text-gray-500">
+            No winner requests have been submitted yet.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[850px] text-left text-sm">
+              <thead className="bg-gray-50 text-gray-500">
+                <tr>
+                  <th className="px-5 py-3 font-medium">Participant</th>
+                  <th className="px-5 py-3 font-medium">Draw</th>
+                  <th className="px-5 py-3 font-medium">Entry code</th>
+                  <th className="px-5 py-3 font-medium">Submitted</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                  <th className="px-5 py-3 font-medium">Review</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {requests.map((request) => (
+                  <tr key={request.id} className="border-t border-gray-100">
+                    <td className="px-5 py-4">
+                      <p className="font-medium text-gray-900">
+                        {request.user?.name || "User"}
+                      </p>
+                      <p className="text-xs text-gray-500">{request.user?.email}</p>
+                    </td>
+                    <td className="px-5 py-4 text-gray-600">
+                      {request.draw
+                        ? `${formatMonth(request.draw.month)} Charity Draw`
+                        : "Monthly Charity Draw"}
+                      {request.draw?.prizePool != null && (
+                        <p className="text-xs text-gray-500">
+                          ₹{Number(request.draw.prizePool).toLocaleString("en-IN")}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-5 py-4 font-mono font-semibold tracking-widest text-gray-800">
+                      {request.code}
+                    </td>
+                    <td className="px-5 py-4 text-gray-600">
+                      {request.claimSubmittedAt
+                        ? formatDate(request.claimSubmittedAt)
+                        : "—"}
+                    </td>
+                    <td className="px-5 py-4">
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                        request.claimStatus === "pending"
+                          ? "bg-amber-50 text-amber-700"
+                          : request.claimStatus === "approved"
+                            ? "bg-emerald-100 text-[#0B5D3B]"
+                            : "bg-red-50 text-red-700"
+                      }`}>
+                        {request.claimStatus === "pending"
+                          ? "Pending"
+                          : request.claimStatus === "approved"
+                            ? "Accepted"
+                            : "Rejected"}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4">
+                      {request.claimStatus === "pending" ? (
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => reviewRequest(request, "approved")}
+                            disabled={reviewingId === request.id}
+                            aria-label={`Accept request from ${request.user?.name || "user"}`}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+                          >
+                            <Check size={14} /> Accept
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => reviewRequest(request, "rejected")}
+                            disabled={reviewingId === request.id}
+                            aria-label={`Reject request from ${request.user?.name || "user"}`}
+                            className="inline-flex items-center gap-1 rounded-lg bg-red-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-60"
+                          >
+                            <X size={14} /> Reject
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-400">Reviewed</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </div>
   );
