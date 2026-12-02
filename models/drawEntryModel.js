@@ -31,6 +31,13 @@ const drawEntrySchema = new mongoose.Schema(
     },
     claimSubmittedAt: { type: Date, default: null },
     reviewedAt: { type: Date, default: null },
+    payoutStatus: {
+      type: String,
+      enum: ["unpaid", "paid"],
+      default: "unpaid",
+    },
+    paidAmount: { type: Number, min: 0, default: null },
+    paidAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
@@ -41,9 +48,10 @@ drawEntrySchema.index({ draw: 1, code: 1 }, { unique: true });
 const cachedDrawEntryModel = mongoose.models.DrawEntry;
 if (
   cachedDrawEntryModel &&
-  !cachedDrawEntryModel.schema
+  (!cachedDrawEntryModel.schema
     .path("claimStatus")
-    .enumValues.includes("waiting_result")
+    .enumValues.includes("waiting_result") ||
+    !cachedDrawEntryModel.schema.path("payoutStatus"))
 ) {
   mongoose.deleteModel("DrawEntry");
 }

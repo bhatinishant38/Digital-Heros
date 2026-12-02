@@ -91,6 +91,45 @@ export default function WinnersPage() {
     }
   };
 
+  const markPrizePaid = async (request) => {
+    const prize = Number(request.draw?.prizePool || 0);
+    if (
+      !window.confirm(
+        `Confirm that ₹${prize.toLocaleString("en-IN")} was paid to ${request.user?.name || "this winner"}?`,
+      )
+    ) {
+      return;
+    }
+
+    setReviewingId(request.id);
+    try {
+      const { data } = await axios.patch(
+        `/api/adminApi/draws/entries/${request.id}/payout`,
+      );
+      setRequests((current) =>
+        current.map((item) =>
+          item.id === request.id
+            ? {
+                ...item,
+                payoutStatus: "paid",
+                paidAmount: data.paidAmount,
+                paidAt: data.paidAt,
+              }
+            : item,
+        ),
+      );
+      toast.success("Prize payout recorded.");
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to record the prize payout.",
+      );
+    } finally {
+      setReviewingId("");
+    }
+  };
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
@@ -123,7 +162,7 @@ export default function WinnersPage() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left text-sm">
+            <table className="w-full min-w-[1000px] text-left text-sm">
               <thead className="bg-gray-50 text-gray-500">
                 <tr>
                   <th className="px-5 py-3 font-medium">Participant</th>
@@ -131,6 +170,7 @@ export default function WinnersPage() {
                   <th className="px-5 py-3 font-medium">Entry code</th>
                   <th className="px-5 py-3 font-medium">Submitted</th>
                   <th className="px-5 py-3 font-medium">Status</th>
+                  <th className="px-5 py-3 font-medium">Prize</th>
                   <th className="px-5 py-3 font-medium">Review</th>
                 </tr>
               </thead>
@@ -166,9 +206,12 @@ export default function WinnersPage() {
                         ? formatDate(request.claimSubmittedAt)
                         : "—"}
                     </td>
+                    <td className="px-5 py-4 font-medium text-gray-800">
+                      ₹{Number(request.draw?.prizePool || 0).toLocaleString("en-IN")}
+                    </td>
                     <td className="px-5 py-4">
                       <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                        request.claimStatus === "pending"
+                        isActionable(request.claimStatus)
                           ? "bg-amber-50 text-amber-700"
                           : request.claimStatus === "approved"
                             ? "bg-emerald-100 text-[#0B5D3B]"
@@ -205,6 +248,20 @@ export default function WinnersPage() {
                             <X size={14} /> Reject
                           </button>
                         </div>
+                      ) : request.claimStatus === "approved" &&
+                        request.payoutStatus !== "paid" ? (
+                        <button
+                          type="button"
+                          onClick={() => markPrizePaid(request)}
+                          disabled={reviewingId === request.id}
+                          className="whitespace-nowrap rounded-lg bg-[#0B5D3B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#094d31] disabled:opacity-60"
+                        >
+                          {reviewingId === request.id ? "Saving..." : "Mark paid"}
+                        </button>
+                      ) : request.payoutStatus === "paid" ? (
+                        <span className="text-xs font-medium text-emerald-700">
+                          Paid
+                        </span>
                       ) : (
                         <span className="text-xs text-gray-400">Reviewed</span>
                       )}

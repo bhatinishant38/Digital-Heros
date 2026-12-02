@@ -21,10 +21,10 @@ const formatDate = (date) =>
 
 const claimLabels = {
   not_submitted: "Not submitted",
-  waiting_result: "Waiting for draw result",
+  waiting_result: "Pending admin review",
   pending: "Awaiting admin review",
-  approved: "Approved",
-  rejected: "Rejected",
+  approved: "Winner",
+  rejected: "Rejected - try next month",
   not_selected: "Not a winning code",
 };
 
@@ -223,15 +223,15 @@ export default function WinningsPage() {
                   </div>
                 ) : entry.claimStatus === "waiting_result" ? (
                   <p className="mt-4 flex items-center gap-2 border-t border-gray-100 pt-4 text-sm text-amber-700">
-                    <Clock3 size={16} /> Your code is saved and will be checked when the draw result is set.
+                    <Clock3 size={16} /> Your request is with the admin for review.
                   </p>
                 ) : entry.claimStatus === "pending" ? (
                   <p className="mt-4 flex items-center gap-2 border-t border-gray-100 pt-4 text-sm text-amber-700">
-                    <Clock3 size={16} /> Your matching code is waiting for admin review.
+                    <Clock3 size={16} /> Your request is with the admin for review.
                   </p>
                 ) : entry.claimStatus === "approved" ? (
                   <p className="mt-4 flex items-center gap-2 border-t border-gray-100 pt-4 text-sm text-emerald-800">
-                    <Check size={16} /> Your request has been approved.
+                    <Check size={16} /> Your request was accepted. You are the winner for this draw!
                   </p>
                 ) : entry.claimStatus === "not_submitted" ? (
                   <p className="mt-4 border-t border-gray-100 pt-4 text-sm text-gray-500">
@@ -243,7 +243,7 @@ export default function WinningsPage() {
                   </p>
                 ) : (
                   <p className="mt-4 border-t border-gray-100 pt-4 text-sm text-red-700">
-                    Your request was rejected by the admin.
+                    Your request was rejected. You can try again next month.
                   </p>
                 )}
               </article>

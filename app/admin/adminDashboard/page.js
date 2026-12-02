@@ -6,20 +6,14 @@ import { CreditCard, Heart, Ticket, Trophy, Users, Wallet } from "lucide-react";
 import { formatDate } from "@/lib/formatDate";
 import { AdminContext } from "@/context/AdminContext";
 
-const mockData = {
-  totalDraws: 9,
-  totalWinners: 27,
-  pendingVerifications: 4,
-  prizePaid: 452000,
-  nextDraw: { date: "01 Oct 2026", prizePool: 125000 },
-  pendingWinners: [
-    { id: 1, name: "Rohit Sharma", prize: 25000, draw: "Sep 2026" },
-    { id: 2, name: "Neha Singh", prize: 12000, draw: "Sep 2026" },
-    { id: 3, name: "Aman Verma", prize: 18000, draw: "Aug 2026" },
-  ],
-};
-
 const money = (amount) => `₹${Number(amount).toLocaleString("en-IN")}`;
+
+const dateLabel = (date) =>
+  new Date(date).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 
 const hasActiveSubscription = (user) =>
   Boolean(
@@ -53,6 +47,9 @@ const AdminDashboard = () => {
   const [totalDonationAmount, setTotalDonationAmount] = useState(0);
   const [donationTotalLoading, setDonationTotalLoading] = useState(true);
   const [donationTotalError, setDonationTotalError] = useState("");
+  const [dashboardSummary, setDashboardSummary] = useState(null);
+  const [dashboardSummaryLoading, setDashboardSummaryLoading] = useState(true);
+  const [dashboardSummaryError, setDashboardSummaryError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -93,15 +90,48 @@ const AdminDashboard = () => {
     return () => controller.abort();
   }, []);
 
-  const data = mockData;
-  const {
-    totalDraws,
-    totalWinners,
-    pendingVerifications,
-    prizePaid,
-    nextDraw,
-    pendingWinners,
-  } = data;
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadDashboardSummary() {
+      try {
+        const response = await fetch("/api/adminApi/dashboard/summary", {
+          signal: controller.signal,
+        });
+        const result = await response.json();
+
+        if (
+          !response.ok ||
+          !result?.success ||
+          !Number.isFinite(result.totalDraws) ||
+          !Number.isFinite(result.totalWinners) ||
+          !Number.isFinite(result.pendingVerifications) ||
+          !Number.isFinite(result.totalPrizePaid) ||
+          !Array.isArray(result.recentWinners)
+        ) {
+          throw new Error(
+            result?.message || "Unable to fetch dashboard statistics.",
+          );
+        }
+
+        setDashboardSummary(result);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Unable to load dashboard statistics:", error);
+          setDashboardSummaryError(
+            error.message || "Unable to fetch dashboard statistics.",
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setDashboardSummaryLoading(false);
+        }
+      }
+    }
+
+    loadDashboardSummary();
+    return () => controller.abort();
+  }, []);
 
   const totalUsers = users.length;
   const activeUsers = users.filter(hasActiveSubscription);
@@ -161,20 +191,61 @@ const AdminDashboard = () => {
         <StatCard
           icon={Ticket}
           label="Total Draws"
-          value={totalDraws}
-          note={`Next draw: ${nextDraw.date}`}
+          value={
+            dashboardSummaryLoading
+              ? "…"
+              : dashboardSummaryError
+                ? "Unavailable"
+                : dashboardSummary.totalDraws.toLocaleString("en-IN")
+          }
+          note={
+            dashboardSummaryLoading
+              ? ""
+              : dashboardSummaryError
+                ? dashboardSummaryError
+                : dashboardSummary.nextDraw
+                  ? `Next draw: ${dateLabel(dashboardSummary.nextDraw.date)}`
+                  : "No upcoming draw"
+          }
+          noteClassName={dashboardSummaryError ? "text-red-600" : ""}
         />
         <StatCard
           icon={Trophy}
           label="Total Winners"
-          value={totalWinners}
-          note={`${pendingVerifications} waiting for review`}
+          value={
+            dashboardSummaryLoading
+              ? "…"
+              : dashboardSummaryError
+                ? "Unavailable"
+                : dashboardSummary.totalWinners.toLocaleString("en-IN")
+          }
+          note={
+            dashboardSummaryLoading
+              ? ""
+              : dashboardSummaryError
+                ? dashboardSummaryError
+                : `${dashboardSummary.pendingVerifications.toLocaleString(
+                    "en-IN",
+                  )} waiting for review`
+          }
+          noteClassName={dashboardSummaryError ? "text-red-600" : ""}
         />
         <StatCard
           icon={Wallet}
           label="Prize Money Paid"
-          value={money(prizePaid)}
-          note="All draws so far"
+          value={
+            dashboardSummaryLoading
+              ? "…"
+              : dashboardSummaryError
+                ? "Unavailable"
+                : money(dashboardSummary.totalPrizePaid)
+          }
+          note={
+            dashboardSummaryError
+              ? dashboardSummaryError
+              : "Recorded winner payouts"
+          }
+          noteClassName={dashboardSummaryError ? "text-red-600" : ""}
         />
         <StatCard
           icon={Heart}
@@ -267,10 +338,10 @@ const AdminDashboard = () => {
           </div>
         </section>
 
-        {/* Winners waiting for review */}
+        {/* Actual accepted winners */}
         <section className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-semibold text-gray-900">Needs Review</h2>
+            <h2 className="font-semibold text-gray-900">Recent Winners</h2>
             <Link
               href="/admin/adminDashboard/Winners"
               className="text-sm font-medium text-[#0B5D3B] hover:underline"
@@ -279,13 +350,21 @@ const AdminDashboard = () => {
             </Link>
           </div>
 
-          {pendingWinners.length === 0 ? (
+          {dashboardSummaryLoading ? (
             <p className="py-6 text-center text-sm text-gray-400">
-              Nothing waiting. All caught up!
+              Loading winners...
+            </p>
+          ) : dashboardSummaryError ? (
+            <p className="py-6 text-center text-sm text-red-600" role="alert">
+              {dashboardSummaryError}
+            </p>
+          ) : dashboardSummary.recentWinners.length === 0 ? (
+            <p className="py-6 text-center text-sm text-gray-400">
+              No accepted winners yet.
             </p>
           ) : (
             <ul className="space-y-3">
-              {pendingWinners.map((winner) => (
+              {dashboardSummary.recentWinners.map((winner) => (
                 <li
                   key={winner.id}
                   className="flex items-center justify-between rounded-lg bg-emerald-50/60 px-3 py-2.5"
@@ -294,11 +373,23 @@ const AdminDashboard = () => {
                     <p className="text-sm font-medium text-gray-900">
                       {winner.name}
                     </p>
-                    <p className="text-xs text-gray-500">{winner.draw} draw</p>
+                    <p className="text-xs text-gray-500">
+                      {winner.month
+                        ? `${new Date(`${winner.month}-01T00:00:00Z`).toLocaleDateString(
+                            "en-IN",
+                            { month: "short", year: "numeric", timeZone: "UTC" },
+                          )} draw`
+                        : "Monthly draw"}
+                    </p>
                   </div>
-                  <p className="text-sm font-semibold text-[#0B5D3B]">
-                    {money(winner.prize)}
-                  </p>
+                  <div className="text-right">
+                    <p className="text-sm font-semibold text-[#0B5D3B]">
+                      {money(winner.prize)}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {winner.payoutStatus === "paid" ? "Paid" : "Unpaid"}
+                    </p>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -351,9 +442,23 @@ const AdminDashboard = () => {
         {/* Next draw */}
         <section className="rounded-xl border border-emerald-100 bg-emerald-50 p-5">
           <h2 className="font-semibold text-gray-900">Next Draw</h2>
-          <p className="mt-3 text-sm text-gray-600">{nextDraw.date}</p>
+          <p className="mt-3 text-sm text-gray-600">
+            {dashboardSummaryLoading
+              ? "Loading..."
+              : dashboardSummaryError
+                ? "Unavailable"
+                : dashboardSummary.nextDraw
+                  ? dateLabel(dashboardSummary.nextDraw.date)
+                  : "No upcoming draw"}
+          </p>
           <p className="text-3xl font-bold text-gray-900">
-            {money(nextDraw.prizePool)}
+            {dashboardSummaryLoading
+              ? "…"
+              : dashboardSummaryError
+                ? "Unavailable"
+                : dashboardSummary.nextDraw
+                  ? money(dashboardSummary.nextDraw.prizePool)
+                  : "—"}
           </p>
           <p className="mb-4 text-xs text-gray-500">Prize pool</p>
           <Link

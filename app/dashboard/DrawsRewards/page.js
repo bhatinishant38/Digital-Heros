@@ -4,6 +4,7 @@ import { useContext, useEffect, useState } from "react";
 import axios from "axios";
 import { CalendarDays, ChevronDown, Gift, Ticket, Trophy } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { toast } from "react-toastify";
 import { AppContext } from "@/context/AppContext";
 
@@ -99,11 +100,22 @@ export default function DrawsPage() {
             </h1>
           </div>
           <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0B5D3B] text-xs font-semibold text-white">
-              {userName[0]?.toUpperCase()}
-            </div>
+            {profileData?.image ? (
+              <Image
+                src={profileData.image}
+                alt={`${userName}'s profile`}
+                width={28}
+                height={28}
+                unoptimized
+                className="h-7 w-7 rounded-full object-cover"
+              />
+            ) : (
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0B5D3B] text-xs font-semibold text-white">
+                {userName[0]?.toUpperCase() || "U"}
+              </div>
+            )}
             <span>{userName}</span>
-            <ChevronDown size={14} />
+
           </div>
         </div>
 

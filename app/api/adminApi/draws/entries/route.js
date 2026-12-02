@@ -40,6 +40,9 @@ export async function GET() {
         code: entry.code,
         claimStatus: entry.claimStatus,
         claimSubmittedAt: entry.claimSubmittedAt,
+        payoutStatus: entry.payoutStatus || "unpaid",
+        paidAmount: entry.paidAmount,
+        paidAt: entry.paidAt,
         user: entry.user
           ? {
               name: entry.user.username,

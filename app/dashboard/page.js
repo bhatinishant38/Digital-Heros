@@ -6,6 +6,7 @@ import { auth } from "@/app/api/auth/[...nextauth]/auth";
 import dbConnect from "@/lib/dbConnect";
 import mongoose from "mongoose";
 import { scoreModel } from "@/models/scoreModel";
+import { drawModel } from "@/models/drawModel";
 import UserModel from "@/models/userModel";
 import { CharityModel } from "@/models/charityModel";
 import { normalizeCharityIds } from "@/lib/normalizeCharityIds";
@@ -28,9 +29,14 @@ const DashboardContent = async () => {
   
 
   await dbConnect();
-  const [profile, scoreCount] = await Promise.all([
+  const [profile, scoreCount, nextDrawRecord] = await Promise.all([
     UserModel.findById(userId).select("username image charity"),
     scoreModel.countDocuments({ user: userId }),
+    drawModel
+      .findOne({ status: "open" })
+      .sort({ drawDate: 1 })
+      .select("drawDate prizePool")
+      .lean(),
   ]);
 
 
@@ -39,6 +45,7 @@ const DashboardContent = async () => {
   }
 
   const user = {
+    id: profile._id.toString(),
     name: profile.username,
     image: profile.image ?? "",
   };
@@ -72,7 +79,17 @@ const DashboardContent = async () => {
   ]);
   const charityContribution = donationTotals[0]?.amount || 0;
   const stats = { drawEntries: 3 };
-  const nextDraw = { date: "01 Jan 2027", prize: "$1,25,000" };
+  const nextDraw = nextDrawRecord
+    ? {
+        date: new Date(nextDrawRecord.drawDate).toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        }),
+        prize: `₹${Number(nextDrawRecord.prizePool).toLocaleString("en-IN")}`,
+      }
+    : { date: "No upcoming draw", prize: "Not announced" };
 
   return (
     <main className="space-y-6">

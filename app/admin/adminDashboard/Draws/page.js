@@ -232,7 +232,7 @@ export default function DrawsPage() {
                     </td>
                     <td className="px-5 py-4">
                       {draw.status === "open" ? (
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 text-gray-800">
                           <input
                             type="text"
                             inputMode="numeric"
