@@ -246,7 +246,7 @@ export default function DonateCharity({ params }) {
                 <h3 className="font-semibold text-gray-900">About this cause</h3>
                 <p className="mt-2 text-[14px] text-gray-600 leading-relaxed">{charity.description}</p>
 
-                <div className="mt-5 grid grid-cols-3 gap-3">
+                <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="bg-[#f6f8f6] rounded-xl p-3 text-center">
                     <p className="text-[18px] font-bold text-[#0B5D3B]">₹{raised.toLocaleString("en-IN")}</p>
                     <p className="text-[11px] text-gray-500">Raised</p>

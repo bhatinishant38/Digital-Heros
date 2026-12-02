@@ -72,35 +72,68 @@ export default function AdminSidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="sticky top-0 z-20 flex h-screen w-16 shrink-0 flex-col overflow-y-auto bg-linear-to-b from-[#0B5D3B] to-[#083F29] px-2 py-5 text-white shadow-lg md:w-60 md:px-4 md:py-6">
-      <Link
-        href="/admin/adminDashboard"
-        className="mb-8 flex items-center justify-center gap-2.5 md:justify-start md:px-2"
-      >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15">
-          <ShieldCheck size={18} aria-hidden="true" />
-        </span>
-        <span className="hidden text-lg font-bold tracking-tight md:inline">
-          Admin Panel
-        </span>
-      </Link>
+    <>
+      <aside className="sticky top-0 z-20 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto bg-linear-to-b from-[#0B5D3B] to-[#083F29] px-4 py-6 text-white shadow-lg lg:flex">
+        <Link
+          href="/admin/adminDashboard"
+          className="mb-8 flex items-center gap-2.5 px-2"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15">
+            <ShieldCheck size={18} aria-hidden="true" />
+          </span>
+          <span className="text-lg font-bold tracking-tight">Admin Panel</span>
+        </Link>
 
-      <nav aria-label="Admin navigation" className="flex flex-col gap-1">
-        {links.map((link) => (
-          <NavItem key={link.href} {...link} pathname={pathname} />
-        ))}
+        <nav aria-label="Admin navigation" className="flex flex-col gap-1">
+          {links.map((link) => (
+            <NavItem key={link.href} {...link} pathname={pathname} />
+          ))}
+        </nav>
+
+        <button
+          type="button"
+          onClick={() => signOut({ redirectTo: "/" })}
+          className="mt-auto flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-emerald-100/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          <LogOut size={18} aria-hidden="true" className="shrink-0" />
+          <span>Log out</span>
+        </button>
+      </aside>
+
+      <nav
+        aria-label="Mobile admin navigation"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#083F29] px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] lg:hidden"
+      >
+        <div className="flex overflow-x-auto overscroll-x-contain">
+          {links.map(({ href, label, icon: Icon }) => {
+            const isActive =
+              pathname === href || pathname.startsWith(`${href}/`);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-label={label}
+                aria-current={isActive ? "page" : undefined}
+                className={`flex min-w-[4.25rem] shrink-0 flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-center text-[10px] leading-tight ${
+                  isActive ? "text-white" : "text-emerald-100/75"
+                }`}
+              >
+                <Icon size={18} aria-hidden="true" />
+                <span>{label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => signOut({ redirectTo: "/" })}
+            aria-label="Log out"
+            className="flex min-w-[4.25rem] shrink-0 flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-center text-[10px] leading-tight text-emerald-100/75"
+          >
+            <LogOut size={18} aria-hidden="true" />
+            <span>Log out</span>
+          </button>
+        </div>
       </nav>
-
-      <button
-        type="button"
-        onClick={() => signOut({ redirectTo: "/" })}
-        aria-label="Log out"
-        title="Log out"
-        className="mt-auto flex w-full items-center justify-center gap-3 rounded-lg px-2 py-2.5 text-sm text-emerald-100/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:justify-start md:px-3"
-      >
-        <LogOut size={18} aria-hidden="true" className="shrink-0" />
-        <span className="hidden md:inline">Log out</span>
-      </button>
-    </aside>
+    </>
   );
 }

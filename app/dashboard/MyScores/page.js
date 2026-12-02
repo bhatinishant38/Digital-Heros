@@ -62,11 +62,11 @@ const Scores = () => {
   };
 
   return (
-    <main className="flex-1 space-y-6 p-8">
+    <main className="flex-1 space-y-6 p-4 sm:p-6 md:p-8">
       <div className="mx-auto max-w-3xl">
-        <div className="mb-6 flex items-start justify-between">
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-[#0B5D3B]">
+            <h1 className="text-xl font-bold text-[#0B5D3B] sm:text-2xl">
               My Golf Scores
             </h1>
             <p className="mt-1 text-sm text-gray-500">
@@ -74,8 +74,9 @@ const Scores = () => {
             </p>
           </div>
           <button
+            type="button"
             onClick={openAdd}
-            className="flex items-center gap-2 rounded-lg bg-[#0B5D3B] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#094d31]"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0B5D3B] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#094d31] sm:w-auto"
           >
             <Plus size={16} />
             Add Score

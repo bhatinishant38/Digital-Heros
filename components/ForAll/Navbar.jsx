@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { MdClose, MdMenu } from "react-icons/md";
+import Link from "next/link";
 
 const navItems = ["Home", "How-It-Works", "Charities", "Subscriptions"];
 
@@ -48,7 +49,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/90 backdrop-blur-md">
       <nav aria-label="Main" className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-10">
         <div className="flex items-center justify-between gap-3">
-          <a
+          <Link
             href="/"
             onClick={() => selectItem("Home")}
             className="flex shrink-0 items-center gap-2.5"
@@ -57,7 +58,7 @@ export default function Navbar() {
             <span className="text-base font-semibold text-slate-900 sm:text-lg">
               Digital Heroes
             </span>
-          </a>
+          </Link>
 
           <div className="hidden items-center gap-1 md:flex lg:gap-2">
             {navItems.map((item) => (
@@ -85,13 +86,13 @@ export default function Navbar() {
             {/* Visible on every screen size */}
             <a
               href="/admin/login"
-              className="rounded-full px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50 sm:px-4"
+              className="hidden whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50 sm:inline-flex sm:px-4"
             >
               Admin
             </a>
             <a
               href="/login"
-              className="rounded-full px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50 sm:px-4"
+              className="whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50 sm:px-4"
             >
               Log in
             </a>
@@ -140,6 +141,15 @@ export default function Navbar() {
                   {item}
                 </a>
               ))}
+
+              <a
+                href="/admin/login"
+                onClick={() => setMenuOpen(false)}
+                tabIndex={menuOpen ? 0 : -1}
+                className="mt-2 rounded-lg px-4 py-3 text-center text-sm font-medium text-green-800 hover:bg-green-50 sm:hidden"
+              >
+                Admin
+              </a>
 
               <a
                 href="/signup"
