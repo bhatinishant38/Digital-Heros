@@ -99,7 +99,7 @@ export default function DrawsPage() {
               Draws &amp; Rewards
             </h1>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-[670px]:hidden">
             {profileData?.image ? (
               <Image
                 src={profileData.image}

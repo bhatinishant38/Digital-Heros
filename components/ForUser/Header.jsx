@@ -26,14 +26,17 @@ const Header = ({ user }) => {
     <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div>
         <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
-          {getGreeting()}, {displayUser.name} 👋
+          <span className="hidden min-[671px]:inline">
+            {getGreeting()}, {displayUser.name} 👋
+          </span>
+          <span className="min-[671px]:hidden">{getGreeting()} 👋</span>
         </h1>
         <p className="mt-1 text-sm text-gray-500">
           Here&apos;s what&apos;s happening with your account.
         </p>
       </div>
 
-      <div className="flex max-w-full items-center gap-2">
+      <div className="flex max-w-full items-center gap-2 max-[670px]:hidden">
         {displayUser.image ? (
           <Image
             src={displayUser.image}

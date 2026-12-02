@@ -11,9 +11,11 @@ import {
   Trophy,
   User,
   LogOut,
- 
+  Menu,
+  X,
 } from "lucide-react";
 import { MdSubscriptions } from "react-icons/md";
+import { useState } from "react";
 
 
 
@@ -60,6 +62,7 @@ const NavItem = ({ to, label, icon: Icon, pathname }) => {
 
 const Sidebar = () => {
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <>
@@ -115,36 +118,64 @@ const Sidebar = () => {
 
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#08452e] px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] lg:hidden"
+        className="sticky top-0 z-30 w-full border-b border-white/10 bg-[#08452e] px-4 py-3 text-white lg:hidden"
       >
-        <div className="flex overflow-x-auto overscroll-x-contain">
-          {[...mainLinks, ...accountLinks].map(({ to, label, icon: Icon }) => {
-            const isActive = pathname === to || pathname.startsWith(`${to}/`);
-            return (
-              <Link
-                key={to}
-                href={to}
-                aria-label={label}
-                aria-current={isActive ? "page" : undefined}
-                className={`flex min-w-[4.25rem] shrink-0 flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-center text-[10px] leading-tight ${
-                  isActive ? "text-white" : "text-emerald-100/75"
-                }`}
-              >
-                <Icon size={18} aria-hidden="true" />
-                <span>{label}</span>
-              </Link>
-            );
-          })}
+        <div className="flex items-center justify-between">
+          <Link
+            href="/dashboard"
+            className="flex items-center gap-2 font-semibold"
+          >
+            <Heart size={19} aria-hidden="true" />
+            Digital Heroes
+          </Link>
           <button
             type="button"
-            onClick={() => signOut({ redirectTo: "/" })}
-            aria-label="Log out"
-            className="flex min-w-[4.25rem] shrink-0 flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-center text-[10px] leading-tight text-emerald-100/75"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-user-menu"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-emerald-50 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            <LogOut size={18} aria-hidden="true" />
-            <span>Log out</span>
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
+        {menuOpen && (
+          <div
+            id="mobile-user-menu"
+            className="mt-3 flex flex-col gap-1 border-t border-white/10 pt-3"
+          >
+            {[...mainLinks, ...accountLinks].map(
+              ({ to, label, icon: Icon }) => {
+                const isActive =
+                  pathname === to || pathname.startsWith(`${to}/`);
+                return (
+                  <Link
+                    key={to}
+                    href={to}
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => setMenuOpen(false)}
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${
+                      isActive
+                        ? "bg-white/15 font-semibold text-white"
+                        : "text-emerald-100/80 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    <Icon size={18} aria-hidden="true" />
+                    {label}
+                  </Link>
+                );
+              },
+            )}
+            <button
+              type="button"
+              onClick={() => signOut({ redirectTo: "/" })}
+              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-emerald-100/80 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <LogOut size={18} aria-hidden="true" />
+              Log out
+            </button>
+          </div>
+        )}
       </nav>
     </>
   );

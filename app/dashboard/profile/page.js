@@ -218,7 +218,11 @@ const MyProfile = () => {
       <div className="rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
         {/* Photo and name */}
         <div className="mb-6 flex items-center gap-5">
-          <div className="relative shrink-0">
+          <div
+            className={`relative shrink-0 ${
+              isEdit ? "" : "max-[670px]:hidden"
+            }`}
+          >
             {photo ? (
               <img
                 src={photo}
@@ -262,7 +266,9 @@ const MyProfile = () => {
                 className={`${inputClass} max-w-xs text-lg font-semibold`}
               />
             ) : (
-              <p className="text-2xl font-bold text-gray-900">{profileData.name}</p>
+              <p className="text-2xl font-bold text-gray-900 max-[670px]:hidden">
+                {profileData.name}
+              </p>
             )}
             <p className="mt-1 truncate text-sm text-gray-500">{profileData.email}</p>
             {isEdit && (
