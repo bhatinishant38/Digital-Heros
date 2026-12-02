@@ -97,7 +97,7 @@ export default function DrawsPage() {
       await axios.patch(`/api/adminApi/draws/${draw.id}`, { winningCode });
       setDraws(await fetchDraws());
       setCodeDrafts((current) => ({ ...current, [draw.id]: "" }));
-      toast.success("Winning code saved and draw closed.");
+      toast.success("Winning code saved. Review matching requests on the Winners page.");
     } catch (error) {
       toast.error(
         error.response?.data?.message ||
@@ -114,7 +114,7 @@ export default function DrawsPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Draws</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Create monthly draws, then close each draw by setting its winning code.
+          Set each winning code, then accept a matching request from the Winners page to select the winner and close the draw.
         </p>
       </div>
 
@@ -219,9 +219,15 @@ export default function DrawsPage() {
                       <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
                         draw.status === "open"
                           ? "bg-emerald-50 text-[#0B5D3B]"
-                          : "bg-gray-100 text-gray-600"
+                          : draw.status === "review"
+                            ? "bg-amber-50 text-amber-700"
+                            : "bg-gray-100 text-gray-600"
                       }`}>
-                        {draw.status === "open" ? "Open" : "Closed"}
+                        {draw.status === "open"
+                          ? "Open"
+                          : draw.status === "review"
+                            ? "Reviewing"
+                            : "Winner selected"}
                       </span>
                     </td>
                     <td className="px-5 py-4">
@@ -248,7 +254,7 @@ export default function DrawsPage() {
                             disabled={closingDrawId === draw.id}
                             className="whitespace-nowrap rounded-lg bg-[#0B5D3B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#094d31] disabled:opacity-60"
                           >
-                            {closingDrawId === draw.id ? "Saving..." : "Set & close"}
+                            {closingDrawId === draw.id ? "Saving..." : "Set winning code"}
                           </button>
                         </div>
                       ) : (

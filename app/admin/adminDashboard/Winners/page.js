@@ -27,6 +27,9 @@ const fetchRequests = async () => {
   return data.entries;
 };
 
+const isActionable = (claimStatus) =>
+  claimStatus === "pending" || claimStatus === "waiting_result";
+
 export default function WinnersPage() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -64,10 +67,13 @@ export default function WinnersPage() {
       await axios.patch(`/api/adminApi/draws/entries/${request.id}`, {
         claimStatus,
       });
-      setRequests((current) =>
-        current.map((item) =>
-          item.id === request.id ? { ...item, claimStatus } : item,
-        ),
+      setRequests(
+        claimStatus === "approved"
+          ? await fetchRequests()
+          : (current) =>
+              current.map((item) =>
+                item.id === request.id ? { ...item, claimStatus } : item,
+              ),
       );
       toast.success(
         claimStatus === "approved"
@@ -90,7 +96,7 @@ export default function WinnersPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Winner Requests</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Review claims submitted with a matching monthly draw code.
+          Review every submitted code. Accepting a matching request selects the winner and closes that draw.
         </p>
       </div>
 
@@ -102,7 +108,7 @@ export default function WinnersPage() {
           <div>
             <h2 className="font-semibold text-gray-900">Draw submissions</h2>
             <p className="text-xs text-gray-500">
-              Approve or reject pending matching codes.
+              Set the winning code in Draws before accepting a request.
             </p>
           </div>
         </div>
@@ -146,6 +152,11 @@ export default function WinnersPage() {
                           ₹{Number(request.draw.prizePool).toLocaleString("en-IN")}
                         </p>
                       )}
+                      {request.draw?.winningCode && (
+                        <p className="text-xs text-gray-500">
+                          Winning code: <span className="font-mono">{request.draw.winningCode}</span>
+                        </p>
+                      )}
                     </td>
                     <td className="px-5 py-4 font-mono font-semibold tracking-widest text-gray-800">
                       {request.code}
@@ -165,13 +176,15 @@ export default function WinnersPage() {
                       }`}>
                         {request.claimStatus === "pending"
                           ? "Pending"
+                          : request.claimStatus === "waiting_result"
+                            ? "Pending"
                           : request.claimStatus === "approved"
                             ? "Accepted"
                             : "Rejected"}
                       </span>
                     </td>
                     <td className="px-5 py-4">
-                      {request.claimStatus === "pending" ? (
+                      {isActionable(request.claimStatus) ? (
                         <div className="flex gap-2">
                           <button
                             type="button"

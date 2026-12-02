@@ -21,6 +21,7 @@ const formatDate = (date) =>
 
 const claimLabels = {
   not_submitted: "Not submitted",
+  waiting_result: "Waiting for draw result",
   pending: "Awaiting admin review",
   approved: "Approved",
   rejected: "Rejected",
@@ -29,6 +30,7 @@ const claimLabels = {
 
 const claimStyles = {
   not_submitted: "bg-gray-100 text-gray-700",
+  waiting_result: "bg-amber-50 text-amber-700",
   pending: "bg-amber-50 text-amber-700",
   approved: "bg-emerald-100 text-[#0B5D3B]",
   rejected: "bg-red-50 text-red-700",
@@ -51,7 +53,12 @@ export default function WinningsPage() {
         if (!data.success || !Array.isArray(data.entries)) {
           throw new Error(data.message || "Unable to load your entries.");
         }
-        if (active) setEntries(data.entries);
+        if (active) {
+          setEntries(data.entries);
+          setCodes(
+            Object.fromEntries(data.entries.map((entry) => [entry.id, entry.code])),
+          );
+        }
       })
       .catch((error) => {
         if (active) {
@@ -72,7 +79,12 @@ export default function WinningsPage() {
   }, []);
 
   const submitCode = async (entry) => {
-    const code = codes[entry.id] || "";
+    const code = codes[entry.id] ?? "";
+    if (!/^\d{4}$/.test(code)) {
+      toast.error("Enter your 4-digit entry code to continue.");
+      return;
+    }
+
     setSubmittingId(entry.id);
     try {
       const { data } = await axios.post("/api/draws/claims", {
@@ -107,7 +119,7 @@ export default function WinningsPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Winner Requests</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Check your entries and submit your code after a draw closes.
+          Submit your entry code to request verification and track its status.
         </p>
       </div>
 
@@ -131,7 +143,6 @@ export default function WinningsPage() {
         <div className="space-y-4">
           {entries.map((entry) => {
             const awaitingSubmission = entry.claimStatus === "not_submitted";
-            const canSubmit = awaitingSubmission && entry.draw?.status === "closed";
 
             return (
               <article
@@ -197,25 +208,23 @@ export default function WinningsPage() {
                     <button
                       type="button"
                       onClick={() => submitCode(entry)}
-                      disabled={
-                        !canSubmit ||
-                        submittingId === entry.id ||
-                        (codes[entry.id] || "").length !== 4
-                      }
+                      disabled={submittingId === entry.id}
                       className="rounded-lg bg-[#0B5D3B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#094d31] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {submittingId === entry.id
                         ? "Submitting..."
-                        : canSubmit
-                          ? "Request verification"
-                          : "Waiting for draw result"}
+                        : "Request verification"}
                     </button>
-                    {!canSubmit && (
-                      <p className="text-xs text-gray-500 sm:basis-full">
-                        You can request verification after the draw is closed and its result is set.
-                      </p>
-                    )}
+                    <p className="text-xs text-gray-500 sm:basis-full">
+                      {entry.draw?.status === "closed"
+                        ? "Matching codes are sent to the admin for review."
+                        : "Submit now; your code will be checked when the draw result is set."}
+                    </p>
                   </div>
+                ) : entry.claimStatus === "waiting_result" ? (
+                  <p className="mt-4 flex items-center gap-2 border-t border-gray-100 pt-4 text-sm text-amber-700">
+                    <Clock3 size={16} /> Your code is saved and will be checked when the draw result is set.
+                  </p>
                 ) : entry.claimStatus === "pending" ? (
                   <p className="mt-4 flex items-center gap-2 border-t border-gray-100 pt-4 text-sm text-amber-700">
                     <Clock3 size={16} /> Your matching code is waiting for admin review.

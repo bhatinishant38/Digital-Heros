@@ -19,7 +19,14 @@ const drawEntrySchema = new mongoose.Schema(
     },
     claimStatus: {
       type: String,
-      enum: ["not_submitted", "pending", "approved", "rejected", "not_selected"],
+      enum: [
+        "not_submitted",
+        "waiting_result",
+        "pending",
+        "approved",
+        "rejected",
+        "not_selected",
+      ],
       default: "not_submitted",
     },
     claimSubmittedAt: { type: Date, default: null },
@@ -30,6 +37,16 @@ const drawEntrySchema = new mongoose.Schema(
 
 drawEntrySchema.index({ draw: 1, user: 1 }, { unique: true });
 drawEntrySchema.index({ draw: 1, code: 1 }, { unique: true });
+
+const cachedDrawEntryModel = mongoose.models.DrawEntry;
+if (
+  cachedDrawEntryModel &&
+  !cachedDrawEntryModel.schema
+    .path("claimStatus")
+    .enumValues.includes("waiting_result")
+) {
+  mongoose.deleteModel("DrawEntry");
+}
 
 export const drawEntryModel =
   mongoose.models.DrawEntry ||

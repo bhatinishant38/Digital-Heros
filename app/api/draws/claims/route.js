@@ -29,10 +29,18 @@ export async function POST(request) {
     }
 
     await dbConnect();
-    const draw = await drawModel.findById(drawId).select("status winningCode");
-    if (!draw || draw.status !== "closed" || !draw.winningCode) {
+    const draw = await drawModel
+      .findById(drawId)
+      .select("status winningCode winnerEntry");
+    if (!draw) {
       return NextResponse.json(
-        { success: false, message: "The result for this draw is not available yet." },
+        { success: false, message: "Draw not found." },
+        { status: 404 },
+      );
+    }
+    if (draw.status === "closed" && draw.winnerEntry) {
+      return NextResponse.json(
+        { success: false, message: "This draw already has a winner." },
         { status: 409 },
       );
     }
@@ -60,22 +68,25 @@ export async function POST(request) {
     }
 
     entry.claimSubmittedAt = new Date();
-    entry.claimStatus =
-      entry.code === draw.winningCode ? "pending" : "not_selected";
+    entry.claimStatus = "pending";
     await entry.save();
 
     return NextResponse.json({
       success: true,
       claimStatus: entry.claimStatus,
-      message:
-        entry.claimStatus === "pending"
-          ? "Your matching code was submitted for admin review."
-          : "This entry did not match the winning code.",
+      message: "Your request was sent to the admin for review.",
     });
   } catch (error) {
     if (error instanceof SyntaxError) {
       return NextResponse.json(
         { success: false, message: "Invalid request body." },
+        { status: 400 },
+      );
+    }
+    if (error?.name === "ValidationError") {
+      console.error("Draw claim validation error:", error);
+      return NextResponse.json(
+        { success: false, message: `Unable to save request: ${error.message}` },
         { status: 400 },
       );
     }

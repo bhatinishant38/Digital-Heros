@@ -50,7 +50,7 @@ export async function PATCH(request, { params }) {
     }
 
     draw.winningCode = winningCode;
-    draw.status = "closed";
+    draw.status = "review";
     await draw.save();
 
     const entries = await drawEntryModel.countDocuments({ draw: draw._id });

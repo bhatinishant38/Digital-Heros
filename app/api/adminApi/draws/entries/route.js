@@ -23,10 +23,14 @@ export async function GET() {
   try {
     await dbConnect();
     const entries = await drawEntryModel
-      .find({ claimStatus: { $in: ["pending", "approved", "rejected"] } })
+      .find({
+        claimStatus: {
+          $in: ["pending", "waiting_result", "approved", "rejected"],
+        },
+      })
       .sort({ claimSubmittedAt: -1 })
       .populate("user", "username email")
-      .populate("draw", "month drawDate prizePool")
+      .populate("draw", "month drawDate prizePool status winningCode winnerEntry")
       .lean();
 
     return NextResponse.json({
@@ -47,6 +51,9 @@ export async function GET() {
               month: entry.draw.month,
               drawDate: entry.draw.drawDate,
               prizePool: entry.draw.prizePool,
+              status: entry.draw.status,
+              winningCode: entry.draw.winningCode,
+              winnerEntry: entry.draw.winnerEntry?.toString() || null,
             }
           : null,
       })),

@@ -11,7 +11,7 @@ const drawSchema = new mongoose.Schema(
     prizePool: { type: Number, required: true, min: 0 },
     status: {
       type: String,
-      enum: ["open", "closed"],
+      enum: ["open", "review", "closed"],
       default: "open",
     },
     winningCode: {
@@ -19,11 +19,25 @@ const drawSchema = new mongoose.Schema(
       default: null,
       match: /^\d{4}$/,
     },
+    winnerEntry: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "DrawEntry",
+      default: null,
+    },
   },
   { timestamps: true },
 );
 
 drawSchema.index({ month: 1 }, { unique: true });
+
+const cachedDrawModel = mongoose.models.Draw;
+if (
+  cachedDrawModel &&
+  (!cachedDrawModel.schema.path("status").enumValues.includes("review") ||
+    !cachedDrawModel.schema.path("winnerEntry"))
+) {
+  mongoose.deleteModel("Draw");
+}
 
 export const drawModel =
   mongoose.models.Draw || mongoose.model("Draw", drawSchema);
