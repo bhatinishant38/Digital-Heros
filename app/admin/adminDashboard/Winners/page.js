@@ -64,9 +64,6 @@ export default function WinnersPage() {
     let active = true;
     const controller = new AbortController();
 
-    setLoading(true);
-    setLoadError("");
-
     fetchRequests(controller.signal)
       .then((data) => {
         if (active) setRequests(data);
@@ -188,7 +185,11 @@ export default function WinnersPage() {
             <p className="text-sm text-red-600">{loadError}</p>
             <button
               type="button"
-              onClick={() => setReloadCount((count) => count + 1)}
+              onClick={() => {
+                setLoading(true);
+                setLoadError("");
+                setReloadCount((count) => count + 1);
+              }}
               className="mt-3 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
               Try again
