@@ -2,6 +2,8 @@ import { auth } from "@/app/api/auth/[...nextauth]/auth";
 import { connection, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import { drawEntryModel } from "@/models/drawEntryModel";
+import { drawModel } from "@/models/drawModel";
+import UserModel from "@/models/userModel";
 
 export async function GET() {
   await connection();
@@ -29,8 +31,16 @@ export async function GET() {
         },
       })
       .sort({ claimSubmittedAt: -1 })
-      .populate("user", "username email")
-      .populate("draw", "month drawDate prizePool status winningCode winnerEntry")
+      .populate({
+        path: "user",
+        model: UserModel,
+        select: "username email",
+      })
+      .populate({
+        path: "draw",
+        model: drawModel,
+        select: "month drawDate prizePool status winningCode winnerEntry",
+      })
       .lean();
 
     return NextResponse.json({
