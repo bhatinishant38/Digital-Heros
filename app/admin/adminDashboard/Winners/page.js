@@ -19,12 +19,35 @@ const formatDate = (date) =>
     year: "numeric",
   });
 
-const fetchRequests = async () => {
-  const { data } = await axios.get("/api/adminApi/draws/entries");
-  if (!data.success || !Array.isArray(data.entries)) {
-    throw new Error(data.message || "Unable to fetch draw requests.");
+const wait = (milliseconds) =>
+  new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+const fetchRequests = async (signal) => {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const { data } = await axios.get("/api/adminApi/draws/entries", {
+        signal,
+      });
+      if (!data.success || !Array.isArray(data.entries)) {
+        throw new Error(data.message || "Unable to fetch draw requests.");
+      }
+      return data.entries;
+    } catch (error) {
+      const status = error.response?.status;
+      const retryable =
+        axios.isAxiosError(error) &&
+        (!error.response ||
+          status === 408 ||
+          status === 429 ||
+          status >= 500);
+
+      if (!retryable || signal?.aborted || attempt >= 2) {
+        throw error;
+      }
+
+      await wait(500 * (attempt + 1));
+    }
   }
-  return data.entries;
 };
 
 const isActionable = (claimStatus) =>
@@ -35,11 +58,16 @@ export default function WinnersPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [reviewingId, setReviewingId] = useState("");
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
 
-    fetchRequests()
+    setLoading(true);
+    setLoadError("");
+
+    fetchRequests(controller.signal)
       .then((data) => {
         if (active) setRequests(data);
       })
@@ -58,8 +86,9 @@ export default function WinnersPage() {
 
     return () => {
       active = false;
+      controller.abort();
     };
-  }, []);
+  }, [reloadCount]);
 
   const reviewRequest = async (request, claimStatus) => {
     setReviewingId(request.id);
@@ -155,7 +184,16 @@ export default function WinnersPage() {
         {loading ? (
           <p className="p-6 text-center text-sm text-gray-500">Loading requests...</p>
         ) : loadError ? (
-          <p className="p-6 text-sm text-red-600" role="alert">{loadError}</p>
+          <div className="p-6 text-center" role="alert">
+            <p className="text-sm text-red-600">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => setReloadCount((count) => count + 1)}
+              className="mt-3 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Try again
+            </button>
+          </div>
         ) : requests.length === 0 ? (
           <p className="p-6 text-center text-sm text-gray-500">
             No winner requests have been submitted yet.
