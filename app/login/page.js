@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Eye, EyeOff, Leaf } from "lucide-react";
 import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
+import { AppContext } from "@/context/AppContext";
 
 
 function Logo() {
@@ -69,6 +70,7 @@ function CourseScene() {
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { getUserScores } = useContext(AppContext);
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -99,6 +101,7 @@ export default function Login() {
 
       setEmail("");
       setPassword("");
+      await getUserScores();
       toast.success("Logged in successfully.");
       router.push("/dashboard");
       router.refresh();

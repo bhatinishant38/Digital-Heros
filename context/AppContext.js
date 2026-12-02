@@ -1,7 +1,13 @@
 "use client";
 
 import axios from "axios";
-import { createContext, useCallback, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "react-toastify";
 
 export const AppContext = createContext();
@@ -68,6 +74,7 @@ export const AppContextProvider = ({ children }) => {
   const [profileData, setProfileData] = useState(null);
   const [scores, setScores] = useState([]);
   const [scoresLoading, setScoresLoading] = useState(true);
+  const scoreRequestId = useRef(0);
   const [charities ,setCharities] = useState([])
  
 
@@ -95,16 +102,23 @@ export const AppContextProvider = ({ children }) => {
   
 
   const getUserScores = useCallback(async () => {
+    const requestId = ++scoreRequestId.current;
     setScoresLoading(true);
     try {
       const userScores = await fetchUserScores();
-      setScores(userScores);
+      if (requestId === scoreRequestId.current) {
+        setScores(userScores);
+      }
       return true;
     } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to fetch your scores."));
+      if (requestId === scoreRequestId.current) {
+        toast.error(getErrorMessage(error, "Unable to fetch your scores."));
+      }
       return false;
     } finally {
-      setScoresLoading(false);
+      if (requestId === scoreRequestId.current) {
+        setScoresLoading(false);
+      }
     }
   }, []);
 
@@ -182,20 +196,21 @@ export const AppContextProvider = ({ children }) => {
 
   useEffect(() => {
     let active = true;
+    const requestId = ++scoreRequestId.current;
 
     fetchUserScores()
       .then((userScores) => {
-        if (active) {
+        if (active && requestId === scoreRequestId.current) {
           setScores(userScores);
         }
       })
       .catch((error) => {
-        if (active) {
+        if (active && requestId === scoreRequestId.current) {
           toast.error(getErrorMessage(error, "Unable to fetch your scores."));
         }
       })
       .finally(() => {
-        if (active) {
+        if (active && requestId === scoreRequestId.current) {
           setScoresLoading(false);
         }
       });
